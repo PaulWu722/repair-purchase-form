@@ -413,7 +413,7 @@ async function view(){
     <div class="row">${Object.entries(ROLES).map(([r,n])=>`${n}${as[r]?'（'+esc(as[r].name)+'）':''} ${d.sigs[r]?`<span class="ok">✔ ${esc(sg[r]?.name||'已簽')}</span>`:'<span class="wait">尚未簽</span>'}`).join('　')}</div>
     ${F.hint&&F.hint(d.form)?`<div class="row wait">${F.hint(d.form)}</div>`:''}
     <div class="row"><button onclick="copyAll(this,SUBJ)">一鍵複製 2 組連結</button></div>
-    <div class="row"><button onclick="location.reload()" class="alt">重新整理狀態</button><button onclick="print()">列印／存成 PDF</button></div></div>`;
+    <div class="row"><button onclick="location.reload()" class="alt">重新整理狀態</button><button onclick="printPdf()">列印／存成 PDF</button></div></div>`;
   }
   TIMES=d.times||{};
   h+=paper({bg:d.bg_url||'',form:d.form,sigs:d.sigs,hl:ok?mine:''})+`<div class="noprint">${estimates(d.files)}`;
@@ -423,6 +423,8 @@ async function view(){
   if(ok)pad();
 }
 function setRole(r){role=r;view()}
+// LINE 內建瀏覽器不支援列印：改用手機預設瀏覽器（Safari／Chrome）開啟同一頁
+const printPdf=()=>/\bLine\//i.test(navigator.userAgent)?location.href=location.href+(location.search?'&':'?')+'openExternalBrowser=1':print();
 function copyAll(b,title){
   const base=`${location.origin}${location.pathname}?id=${id}`;
   navigator.clipboard.writeText(`${title}${F.suffix}\n\n我的連結：\n${base}\n\n簽名人連結${F.auth?'（請用 LINE 登入簽名）':''}：\n${base}&s=1`);
