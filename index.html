@@ -76,6 +76,19 @@ a.menu:hover{box-shadow:none;border-color:#b4492a;transform:none}.menu{font-size
 .row input[type=text]{border-radius:6px;border-color:#d9cdb8}
 .ok{color:#2f6f4f}.wait{color:#a8681c}
 button.card{background:#fffdf8;color:#2a2118;border:1px solid #e0d6c4!important;border-radius:6px;cursor:pointer}button.card:hover{border-color:#b4492a!important}
+/* ---- 熊熊導覽：第一次進入各頁時一步一步教 ---- */
+#bearHole{position:fixed;z-index:900;border-radius:12px;box-shadow:0 0 0 4px #f6c453,0 0 0 9999px rgba(42,33,24,.55);transition:all .3s;pointer-events:none}
+#bearBox{position:fixed;z-index:901;left:max(8px,calc(50% - 280px));right:76px;max-width:560px;bottom:12px;display:flex;align-items:flex-end;gap:6px;font-family:"Noto Sans TC","PingFang TC",sans-serif}
+#bearBox svg{flex:none;width:84px;height:84px;animation:bearHop 1.6s ease-in-out infinite;transform-origin:bottom center}
+#bearBox .bb{flex:1;position:relative;background:#fff;border-radius:18px;padding:14px 16px 10px;box-shadow:0 8px 24px #0004;font-size:16px;line-height:1.6;color:#2a2118;margin-bottom:34px}
+#bearBox .bb::before{content:"";position:absolute;left:-10px;bottom:18px;border:10px solid transparent;border-right-color:#fff;border-left:0}
+#bearBox .bb b{color:#b4492a}
+#bearBox .bn{display:flex;align-items:center;gap:6px;margin-top:8px}
+#bearBox .bn span{flex:1;color:#a89c88;font-size:12px;letter-spacing:2px}
+#bearBox button{padding:6px 14px;font-size:14px;border-radius:99px;white-space:nowrap}
+#bearFab{position:fixed;z-index:902;right:14px;bottom:14px;width:54px;height:54px;padding:0;border-radius:50%!important;background:#fffdf8!important;border:1px solid #e0d6c4!important;box-shadow:0 4px 12px #0002;font-size:28px;line-height:54px}
+@keyframes bearHop{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-6px) rotate(3deg)}}
+@media print{#bearHole,#bearBox,#bearFab{display:none!important}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400&family=Geist+Mono:wght@400;500&family=Inter:wght@400&display=swap">
 </head>
@@ -304,6 +317,7 @@ function menu(){
     ?`<a class="card menu" href="${h}"><span class="ic">${i}</span><span class="tx">${n}<em>${d}</em></span><small>開始 →</small></a>`
     :`<div class="card menu off"><span class="ic">${i}</span><span class="tx">${n}<em>${d}</em></span><small>即將推出</small></div>`).join('')
     +`<p class="foot">簽名送出後不能修改。　<a href="?admin=1">成員管理（修繕單）</a></p>`;
+  bear('menu');
 }
 /* ---------- 成員管理（管理員） ---------- */
 async function admin(){
@@ -380,7 +394,7 @@ async function create(){
       }catch(x){$('#err').textContent=x.message;b.disabled=false}
     };
   };
-  draw();
+  draw();bear('create');
 }
 
 /* ---------- 檢視／簽名頁 ---------- */
@@ -401,6 +415,7 @@ async function view(){
     if(F.auth&&opts.length===1){role=opts[0]}else{
     $('#app').innerHTML=whoBar()+`<h1>${F.name}</h1><div class="card">${F.auth?`<b>${esc(ME.name)}，請選擇要簽的身份</b>（每人在同一張單只能簽一個身份，簽完不能修改）`:'<b>請選擇您的身份</b>（選了之後，簽名完成就不能再簽其他身份）'}
       ${Object.entries(ROLES).map(([r,n])=>canSign(r)?`<button class="card menu" style="width:100%;border:0;font:inherit;font-weight:700" onclick="setRole('${r}')">${n}<small>我要簽</small></button>`:`<div class="card menu off">${n}<small>${d.sigs[r]?'已簽名'+(sg[r]?.name?'：'+esc(sg[r].name):''):as[r]?'指定：'+esc(as[r].name):'無權限'}</small></div>`).join('')}</div>`;
+    bear('pick');
     return}
   }
   const mine=role&&ROLES[role]?role:'',signed=d.sigs[mine],ok=mine&&canSign(mine);
@@ -408,9 +423,9 @@ async function view(){
   if(mine)h+=whoBar()+`<div class="card">您是：${ME?`<b>${esc(ME.name)}</b>（${ROLES[mine]}）`:`<b>${ROLES[mine]}</b>`}　${signed?'<span class="ok">✔ 已簽名</span>':ok?'請先看完下方表單與附件，再於最下方簽名。':`<span class="msg">這個身份${as[mine]?'指定給 '+esc(as[mine].name):'你沒有簽名權限'}，無法簽名。</span>`}</div>`;
   else{
     const u=`${location.origin}${location.pathname}?id=${id}&s=1`;
-    h+=`<div class="card noprint"><b>簽名人連結</b>（只要傳這一條給所有簽名人；${F.auth?'他們用 LINE 登入，只能簽被指定給自己的身份':'他們進去後自己選身份'}）
+    h+=`<div class="card noprint" id="lnk"><b>簽名人連結</b>（只要傳這一條給所有簽名人；${F.auth?'他們用 LINE 登入，只能簽被指定給自己的身份':'他們進去後自己選身份'}）
     <div class="row"><input type="text" readonly value="${u}"><button class="alt" onclick="navigator.clipboard.writeText('${u}');this.textContent='已複製'">複製</button></div>
-    <div class="row">${Object.entries(ROLES).map(([r,n])=>`${n}${as[r]?'（'+esc(as[r].name)+'）':''} ${d.sigs[r]?`<span class="ok">✔ ${esc(sg[r]?.name||'已簽')}</span>`:'<span class="wait">尚未簽</span>'}`).join('　')}</div>
+    <div class="row" id="lnkSt">${Object.entries(ROLES).map(([r,n])=>`${n}${as[r]?'（'+esc(as[r].name)+'）':''} ${d.sigs[r]?`<span class="ok">✔ ${esc(sg[r]?.name||'已簽')}</span>`:'<span class="wait">尚未簽</span>'}`).join('　')}</div>
     ${F.hint&&F.hint(d.form)?`<div class="row wait">${F.hint(d.form)}</div>`:''}
     <div class="row"><button onclick="copyAll(this,SUBJ)">一鍵複製 2 組連結</button></div>
     <div class="row"><button onclick="location.reload()" class="alt">重新整理狀態</button><button onclick="printPdf()">列印／存成 PDF</button></div></div>`;
@@ -421,6 +436,7 @@ async function view(){
     <div class="row"><button class="alt" id="clr">清除</button><button id="sub">確認簽名並送出</button><span class="msg" id="err"></span></div></div>`;
   $('#app').innerHTML=h+'</div>';
   if(ok)pad();
+  bear(ok?'sign':mine?'':'owner');
 }
 function setRole(r){role=r;view()}
 // LINE 內建瀏覽器不支援列印：改用手機預設瀏覽器（Safari／Chrome）開啟同一頁
@@ -439,6 +455,58 @@ function pad(){
     catch(e){$('#err').textContent=e.message;$('#sub').disabled=false}
   };
 }
+
+/* ---------- 熊熊導覽 ---------- */
+const BEAR=`<svg viewBox="0 0 120 120" aria-hidden="true"><g fill="#a8743f"><circle cx="30" cy="30" r="16"/><circle cx="90" cy="30" r="16"/><ellipse cx="60" cy="104" rx="34" ry="18"/><circle cx="60" cy="58" r="40"/></g><g fill="#f0c99a"><circle cx="30" cy="30" r="8"/><circle cx="90" cy="30" r="8"/><ellipse cx="60" cy="72" rx="18" ry="14"/><ellipse cx="60" cy="106" rx="18" ry="10"/></g><circle cx="45" cy="54" r="5" fill="#2a2118"/><circle cx="75" cy="54" r="5" fill="#2a2118"/><circle cx="47" cy="52" r="1.6" fill="#fff"/><circle cx="77" cy="52" r="1.6" fill="#fff"/><ellipse cx="60" cy="66" rx="6" ry="4.5" fill="#2a2118"/><path d="M53 74q7 6 14 0" stroke="#2a2118" stroke-width="2.5" fill="none" stroke-linecap="round"/><g fill="#f29a9a" opacity=".7"><ellipse cx="34" cy="68" rx="6" ry="4"/><ellipse cx="86" cy="68" rx="6" ry="4"/></g></svg>`;
+const TOURS={
+  menu:[[null,'嗨！我是<b>簽簽熊</b> 🐻<br>第一次來嗎？我一步一步帶你看怎麼用。'],
+    ['.steps','整個流程只有這 <b>5 步</b>：選表單 → 填寫 → 傳連結 → 等簽名 → 列印。'],
+    ['a.menu','先在這裡<b>選要做哪一種表單</b>，點一下就開始。'],
+    ['#bearFab','之後忘記怎麼用，隨時點右下角的<b>我</b>，我會再講一次喔！']],
+  create:[['.tabs','可以<b>線上直接填寫</b>，也可以<b>上傳已經填好的 PDF／照片</b>。'],
+    ['#pv','<b>淡黃色</b>的格子就是要填的地方，點進去打字就好。'],
+    ['[data-asg]','這裡可以<b>指定誰來簽</b>哪一格（修繕單才有）。'],
+    ['#pad1','發起者要先在這裡<b>用手指簽名</b>。'],
+    ['#est','附件（估價單、明細）從這裡上傳，<b>可以一次選很多個</b>。'],
+    ['#go','都好了就按這個，會產生<b>一條簽名連結</b>。']],
+  owner:[['#lnk','這就是<b>簽名人連結</b>！只要把這一條傳給所有簽名人。'],
+    ['#lnkSt','這裡看得到<b>誰已經簽、誰還沒簽</b>。按「重新整理狀態」更新。'],
+    ['[onclick^="copyAll"]','按這個會一次複製<b>你的連結和簽名人連結</b>，直接貼到 LINE。記得留著你的連結，之後回來看進度。'],
+    ['[onclick^="printPdf"]','大家都簽完了，就按這裡<b>列印或存成 PDF</b>。']],
+  pick:[['button.card.menu','先<b>選你的身份</b>。選了之後只能簽那一格，簽完不能改喔。']],
+  sign:[['.paper','先把<b>表單和下面的附件看一遍</b>，確認內容沒問題。'],
+    ['#pad','在這個框框裡<b>用手指或滑鼠簽名</b>，簽歪了可以按「清除」。'],
+    ['#sub','簽好就按<b>確認簽名並送出</b>，簽名會自動貼到表單上 🎉']]};
+let bearSteps=[],bearI=0;
+function bear(page,force){
+  bearSteps=TOURS[page]||[];
+  if(!$('#bearFab'))document.body.insertAdjacentHTML('beforeend','<button id="bearFab" class="noprint" title="簽簽熊教學" onclick="bearGo(0)">🐻</button>');
+  $('#bearFab').hidden=!bearSteps.length;
+  if(force||localStorage.getItem('rp_bear_'+page)||!bearSteps.length||$('#bearBox'))return;
+  localStorage.setItem('rp_bear_'+page,1);
+  setTimeout(()=>bearGo(0),400);
+}
+function bearGo(i){
+  const L=bearSteps.filter(([q])=>!q||$(q)); // 這一頁沒有的元件就跳過
+  if(i<0)i=0;if(i>=L.length)return bearEnd();
+  bearI=i;const [q,t]=L[i],el=q&&$(q);
+  if(!$('#bearBox'))document.body.insertAdjacentHTML('beforeend','<div id="bearHole"></div><div id="bearBox" role="dialog" aria-live="polite">'+BEAR+'<div class="bb"></div></div>');
+  $('#bearBox .bb').innerHTML=`${t}<div class="bn"><span>${L.map((_,k)=>k===i?'●':'○').join('')}</span>
+    ${i?'<button class="alt" onclick="bearGo(bearI-1)">上一步</button>':'<button class="alt" onclick="bearEnd()">略過</button>'}
+    <button onclick="bearGo(bearI+1)">${i===L.length-1?'知道了！':'下一步'}</button></div>`;
+  document.body.style.paddingBottom='260px'; // 讓頁尾的元件也能捲到泡泡上方
+  if(el)el.scrollIntoView({block:'center',behavior:'smooth'});
+  bearPos();setTimeout(bearPos,450);
+}
+function bearPos(){
+  const h=$('#bearHole');if(!h)return;
+  const L=bearSteps.filter(([q])=>!q||$(q)),q=L[bearI]&&L[bearI][0],el=q&&$(q);
+  if(!el){Object.assign(h.style,{left:'50%',top:'40%',width:'0px',height:'0px'});return}
+  const r=el.getBoundingClientRect(),p=6;
+  Object.assign(h.style,{left:r.left-p+'px',top:r.top-p+'px',width:r.width+p*2+'px',height:Math.min(r.height,innerHeight*.5)+p*2+'px'});
+}
+function bearEnd(){$('#bearHole')?.remove();$('#bearBox')?.remove();document.body.style.paddingBottom=''}
+addEventListener('scroll',bearPos,{passive:true});addEventListener('resize',bearPos);
 
 let q=new URLSearchParams(location.search),id=q.get('id'),role=q.get('r'),pick=q.get('s');
 if(id)view();else if(q.get('admin'))admin();else if(FORMS[q.get('f')]){setForm(q.get('f'));create()}else menu();
