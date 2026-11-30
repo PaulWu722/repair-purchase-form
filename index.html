@@ -98,6 +98,14 @@ button.card{background:#fffdf8;color:#2a2118;border:1px solid #e0d6c4!important;
 #bearFab{position:fixed;z-index:902;right:14px;bottom:14px;width:54px;height:54px;padding:0;border-radius:50%!important;background:#fffdf8!important;border:1px solid #e0d6c4!important;box-shadow:0 4px 12px #0002;font-size:28px;line-height:54px}
 @keyframes bearHop{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-6px) rotate(3deg)}}
 @media print{#bearHole,#bearBox,#bearFab{display:none!important}}
+/* ---- 全螢幕簽名頁：整頁都能簽，不會滑動 ---- */
+.slot.go{cursor:pointer;font-weight:700;animation:slotPulse 1.4s ease-in-out infinite}
+@keyframes slotPulse{50%{background:rgba(246,196,83,.55)}}
+#sf{position:fixed;inset:0;z-index:950;background:#fff;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+#sf canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#sf .sfbar{position:absolute;left:0;right:0;top:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;background:#fffdf8;border-bottom:1px solid #e0d6c4;font-family:"Noto Sans TC","PingFang TC",sans-serif}
+#sf .sfbar span{flex:1;min-width:10em}
+#sf .msg{position:absolute;left:12px;bottom:12px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400&family=Geist+Mono:wght@400;500&family=Inter:wght@400&display=swap">
 </head>
@@ -202,7 +210,7 @@ const sigLayer=(sigs,hl,S=SLOT)=>Object.keys(ROLES).map(r=>{
   if(sigs[r]){
     const [x1,,x2,y2]=S[r],sz=S===F.slotUp?12:F.stamp,t=TIMES[r]?`<div class="stamp" style="${P([x1,y2-sz*1.6,x2-sz*.3,y2])};font-size:calc(${sz}*var(--u))">${stampText(TIMES[r])}</div>`:'';
     return `<img class="sig" style="${P(S[r])}" src="${esc(sigs[r])}">${t}`}
-  return r===hl?`<div class="slot" style="${P(S[r])}">${ROLES[r]}</div>`:''}).join('');
+  return r===hl?`<div class="slot go" style="${P(S[r])}" onclick="signFull()" role="button">✍️ 點此簽名</div>`:''}).join('');
 const wrap=(bg,inner)=>`<div class="paper" style="aspect-ratio:${F.W}/${F.H};--u:calc(100cqw/${F.W});--pw:${F.pw};--ph:${F.ph}">${bg?`<img class="bg" src="${esc(bg)}">`:''}${inner}</div>`;
 // opts: {edit, bg(url), form, sigs, hl(要顯示虛線框的身份)}
 const paper=o=>({repair:repairPaper,huang:huangPaper,budget:budgetPaper}[F.kind])(o||{});
@@ -302,16 +310,20 @@ const collect=()=>{const f={_kind:F.kind};document.querySelectorAll('#app [data-
 const isImg=u=>/\.(jpe?g|png|gif|webp)$/i.test(u);
 const estimates=files=>files.length?`<div class="card est"><b>${F.est.label}</b>${files.map(f=>`<p>${esc(f.name)}　<a href="${esc(f.url)}" target="_blank" rel="noopener">開新分頁</a></p>${isImg(f.url)?`<img src="${esc(f.url)}">`:`<iframe src="${esc(f.url)}"></iframe>`}`).join('')}</div>`:`<div class="card">（未附${F.est.label.replace(/（.*/,'')}）</div>`;
 
-// 簽名板：回傳 ()=>簽名圖(dataURL) 或 null
-function sigPad(c,clr){
-  const x=c.getContext('2d');let on=false,dirty=false;
-  x.lineWidth=5;x.lineCap=x.lineJoin='round';x.strokeStyle='#111';
-  const pt=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
-  c.onpointerdown=e=>{on=true;dirty=true;c.setPointerCapture(e.pointerId);x.beginPath();x.moveTo(...pt(e))};
+// 簽名板：回傳 ()=>簽名圖(dataURL) 或 null；只裁出有筆跡的範圍，貼到表單格子才不會太小
+function sigPad(c,clr,lw=5){
+  const x=c.getContext('2d');let on=false,b=null;
+  x.lineWidth=lw;x.lineCap=x.lineJoin='round';x.strokeStyle='#111';
+  const pt=e=>{const r=c.getBoundingClientRect(),p=[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height];
+    b=b?[Math.min(b[0],p[0]),Math.min(b[1],p[1]),Math.max(b[2],p[0]),Math.max(b[3],p[1])]:[...p,...p];return p};
+  c.onpointerdown=e=>{on=true;c.setPointerCapture(e.pointerId);x.beginPath();x.moveTo(...pt(e))};
   c.onpointermove=e=>{if(on){x.lineTo(...pt(e));x.stroke()}};
-  c.onpointerup=()=>on=false;
-  clr.onclick=()=>{x.clearRect(0,0,c.width,c.height);dirty=false};
-  return()=>dirty?c.toDataURL('image/png'):null;
+  c.onpointerup=c.onpointercancel=()=>on=false;
+  clr.onclick=()=>{x.clearRect(0,0,c.width,c.height);b=null};
+  return()=>{if(!b)return null;
+    const m=lw*2,x1=Math.max(0,b[0]-m),y1=Math.max(0,b[1]-m),w=Math.min(c.width,b[2]+m)-x1,h=Math.min(c.height,b[3]+m)-y1,k=Math.min(1,900/w,600/h);
+    const o=document.createElement('canvas');o.width=Math.max(1,Math.round(w*k));o.height=Math.max(1,Math.round(h*k));
+    o.getContext('2d').drawImage(c,x1,y1,w,h,0,0,o.width,o.height);return o.toDataURL('image/png')};
 }
 
 /* ---------- 選單頁 ---------- */
@@ -429,7 +441,7 @@ async function view(){
   }
   const mine=role&&ROLES[role]?role:'',signed=d.sigs[mine],ok=mine&&canSign(mine);
   let h=`<h1>${F.name}</h1>`;
-  if(mine)h+=whoBar()+`<div class="card">您是：${ME?`<b>${esc(ME.name)}</b>（${ROLES[mine]}）`:`<b>${ROLES[mine]}</b>`}　${signed?'<span class="ok">✔ 已簽名</span>':ok?'請先看完下方表單與附件，再於最下方簽名。':`<span class="msg">這個身份${as[mine]?'指定給 '+esc(as[mine].name):'你沒有簽名權限'}，無法簽名。</span>`}</div>`;
+  if(mine)h+=whoBar()+`<div class="card">您是：${ME?`<b>${esc(ME.name)}</b>（${ROLES[mine]}）`:`<b>${ROLES[mine]}</b>`}　${signed?'<span class="ok">✔ 已簽名</span>':ok?'請先看完下方表單與附件，再點表單上的<b>黃色框</b>簽名。<div class="row"><button id="sfgo" onclick="signFull()">✍️ 開始簽名</button></div>':`<span class="msg">這個身份${as[mine]?'指定給 '+esc(as[mine].name):'你沒有簽名權限'}，無法簽名。</span>`}</div>`;
   else{
     const u=`${location.origin}${location.pathname}?id=${id}&s=1`;
     h+=`<div class="card noprint" id="lnk"><b>簽名人連結</b>（只要傳這一條給所有簽名人；${F.auth?'他們用 LINE 登入，只能簽被指定給自己的身份':'他們進去後自己選身份'}）
@@ -441,10 +453,7 @@ async function view(){
   }
   TIMES=d.times||{};
   h+=paper({bg:d.bg_url||'',form:d.form,sigs:d.sigs,hl:ok?mine:''})+`<div class="noprint">${estimates(d.files)}`;
-  if(ok)h+=`<div class="card"><b>簽名</b>（用手指或滑鼠在框內簽名）<canvas id="pad" class="pad" width="900" height="300"></canvas>
-    <div class="row"><button class="alt" id="clr">清除</button><button id="sub">確認簽名並送出</button><span class="msg" id="err"></span></div></div>`;
   $('#app').innerHTML=h+'</div>';
-  if(ok)pad();
   bear(ok?'sign':mine?'':'owner');
 }
 function setRole(r){role=r;view()}
@@ -455,12 +464,19 @@ function copyAll(b,title){
   navigator.clipboard.writeText(`${title}${F.suffix}\n\n我的連結：\n${base}\n\n簽名人連結${F.auth?'（請用 LINE 登入簽名）':''}：\n${base}&s=1`);
   b.textContent='已複製 ✔';
 }
-function pad(){
-  const get=sigPad($('#pad'),$('#clr'));
+// 全螢幕簽名頁：整個畫面都是簽名板，頁面鎖住不捲動
+function signFull(){
+  if($('#sf'))return;bearEnd();
+  document.body.insertAdjacentHTML('beforeend',`<div id="sf"><canvas></canvas><div class="sfbar"><span>請在空白處簽名（<b>${ROLES[role]}</b>）</span>
+    <button class="alt" id="sfx">取消</button><button class="alt" id="clr">清除</button><button id="sub">送出簽名</button></div><div class="msg" id="err"></div></div>`);
+  const c=$('#sf canvas'),k=Math.min(2,devicePixelRatio||1),R=document.documentElement;
+  c.width=innerWidth*k;c.height=innerHeight*k;R.style.overflow='hidden';R.style.overscrollBehavior='none';
+  const get=sigPad(c,$('#clr'),6*k),close=()=>{$('#sf').remove();R.style.overflow=R.style.overscrollBehavior=''};
+  $('#sfx').onclick=close;
   $('#sub').onclick=async()=>{
     const img=get();if(!img){$('#err').textContent='請先簽名';return}
-    $('#sub').disabled=true;
-    try{await rpc('rp_sign',{p_id:id,p_role:role,p_img:img,p_token:TOKEN||null});if(!F.auth)localStorage.setItem('rp_'+id,role);view()}
+    $('#sub').disabled=true;$('#err').textContent='送出中…';
+    try{await rpc('rp_sign',{p_id:id,p_role:role,p_img:img,p_token:TOKEN||null});if(!F.auth)localStorage.setItem('rp_'+id,role);close();view()}
     catch(e){$('#err').textContent=e.message;$('#sub').disabled=false}
   };
 }
@@ -484,8 +500,8 @@ const TOURS={
     ['[onclick^="printPdf"]','大家都簽完了，就按這裡<b>列印或存成 PDF</b>。']],
   pick:[['button.card.menu','先<b>選你的身份</b>。選了之後只能簽那一格，簽完不能改喔。']],
   sign:[['.paper','先把<b>表單和下面的附件看一遍</b>，確認內容沒問題。'],
-    ['#pad','在這個框框裡<b>用手指或滑鼠簽名</b>，簽歪了可以按「清除」。'],
-    ['#sub','簽好就按<b>確認簽名並送出</b>，簽名會自動貼到表單上 🎉']]};
+    ['.slot.go','看完後<b>點這個黃色框</b>，會打開整頁的簽名板。'],
+    ['#sfgo','格子太小點不到，也可以按這個<b>開始簽名</b>。簽好按「送出簽名」，簽名會自動貼到表單上 🎉']]};
 let bearSteps=[],bearI=0;
 function bear(page,force){
   bearSteps=TOURS[page]||[];
