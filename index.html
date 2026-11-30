@@ -116,7 +116,7 @@ const UNITS=['高中弟兄姊妹之家','大專弟兄姊妹之家','青職弟兄
 const DIG=['佰','拾','萬','仟','佰','拾','元整'];
 // 各表單設定。slot 為簽名位置 [x1,y1,x2,y2]（該表單座標空間）
 const FORMS={
-  repair:{kind:'repair',auth:true,name:'修繕器材採購申請單',W:920,H:1301,pw:'210mm',ph:'297mm',page:'A4',title:'subject',titleLabel:'修繕/採購標的',suffix:'修繕申請',
+  repair:{kind:'repair',auth:true,name:'修繕器材採購申請單',W:920,H:1301,pw:'210mm',ph:'297mm',page:'A4',title:'subject',titleLabel:'修繕/採購標的',suffix:'維修申請',
     est:{label:'廠商估價單',required:true},stamp:10,
     roles:{contact:'專項聯絡人',coworker:'同工',repair:'修繕組弟兄',finance:'財務監督弟兄'},
     slot:{contact:[686,311,821,343],coworker:[686,345,821,377],repair:[279,867,481,948],finance:[631,867,821,948]}},
@@ -445,7 +445,7 @@ async function view(){
   else{
     const u=`${location.origin}${location.pathname}?id=${id}&s=1`;
     h+=`<div class="card noprint" id="lnk"><b>簽名人連結</b>（只要傳這一條給所有簽名人；${F.auth?'他們用 LINE 登入，只能簽被指定給自己的身份':'他們進去後自己選身份'}）
-    <div class="row"><input type="text" readonly value="${u}"><button class="alt" onclick="navigator.clipboard.writeText('${u}');this.textContent='已複製'">複製</button></div>
+    <div class="row"><input type="text" readonly value="${u}"><button class="alt" onclick="copySign(this)">複製</button></div>
     <div class="row" id="lnkSt">${Object.entries(ROLES).map(([r,n])=>`${n}${as[r]?'（'+esc(as[r].name)+'）':''} ${d.sigs[r]?`<span class="ok">✔ ${esc(sg[r]?.name||'已簽')}</span>`:'<span class="wait">尚未簽</span>'}`).join('　')}</div>
     ${F.hint&&F.hint(d.form)?`<div class="row wait">${F.hint(d.form)}</div>`:''}
     <div class="row"><button onclick="copyAll(this,SUBJ)">一鍵複製 2 組連結</button></div>
@@ -459,6 +459,11 @@ async function view(){
 function setRole(r){role=r;view()}
 // LINE 內建瀏覽器不支援列印：改用手機預設瀏覽器（Safari／Chrome）開啟同一頁
 const printPdf=()=>/\bLine\//i.test(navigator.userAgent)?location.href=location.href+(location.search?'&':'?')+'openExternalBrowser=1':print();
+// 簽名人連結：開頭放「標的＋維修申請」，空一行再放連結
+function copySign(b){
+  navigator.clipboard.writeText(`${SUBJ}${F.suffix}\n\n${location.origin}${location.pathname}?id=${id}&s=1`);
+  b.textContent='已複製';
+}
 function copyAll(b,title){
   const base=`${location.origin}${location.pathname}?id=${id}`;
   navigator.clipboard.writeText(`${title}${F.suffix}\n\n我的連結：\n${base}\n\n簽名人連結${F.auth?'（請用 LINE 登入簽名）':''}：\n${base}&s=1`);
