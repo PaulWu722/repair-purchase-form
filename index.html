@@ -474,9 +474,15 @@ function signFull(){
   if($('#sf'))return;bearEnd();
   document.body.insertAdjacentHTML('beforeend',`<div id="sf"><canvas></canvas><div class="sfbar"><span>請在空白處簽名（<b>${ROLES[role]}</b>）</span>
     <button class="alt" id="sfx">取消</button><button class="alt" id="clr">清除</button><button id="sub">送出簽名</button></div><div class="msg" id="err"></div></div>`);
-  const c=$('#sf canvas'),k=Math.min(2,devicePixelRatio||1),R=document.documentElement;
+  const c=$('#sf canvas'),k=Math.min(2,devicePixelRatio||1),R=document.documentElement,B=document.body.style,y=scrollY;
   c.width=innerWidth*k;c.height=innerHeight*k;R.style.overflow='hidden';R.style.overscrollBehavior='none';
-  const get=sigPad(c,$('#clr'),6*k),close=()=>{$('#sf').remove();R.style.overflow=R.style.overscrollBehavior=''};
+  // iPhone／LINE 不理 overflow:hidden：把頁面固定住，並擋掉所有拖曳、雙指縮放、下拉重新整理
+  Object.assign(B,{position:'fixed',top:-y+'px',left:'0',right:'0'});
+  const stop=e=>e.preventDefault(),opt={passive:false};
+  document.addEventListener('touchmove',stop,opt);document.addEventListener('gesturestart',stop,opt);c.addEventListener('touchstart',stop,opt);
+  const get=sigPad(c,$('#clr'),6*k),close=()=>{
+    document.removeEventListener('touchmove',stop,opt);document.removeEventListener('gesturestart',stop,opt);
+    $('#sf').remove();R.style.overflow=R.style.overscrollBehavior='';Object.assign(B,{position:'',top:'',left:'',right:''});scrollTo(0,y)};
   $('#sfx').onclick=close;
   $('#sub').onclick=async()=>{
     const img=get();if(!img){$('#err').textContent='請先簽名';return}
