@@ -358,8 +358,8 @@ async function admin(){
 const adm=async(i,a,u)=>{await rpc('rp_admin_set',{p_token:TOKEN,p_id:i,p_active:a,p_unbind:u});admin()};
 /* ---------- 建立頁 ---------- */
 async function create(){
-  if(F.auth&&!await gate())return;
-  const members=F.auth?await rpc('rp_members_list',{p_token:TOKEN}):[];
+  // 發起人不需登入；有登入才載入名單供指定簽名人
+  const members=F.auth&&TOKEN?await rpc('rp_members_list',{p_token:TOKEN}).catch(()=>[]):[];
   let mode='fill',bgFile=null,estFiles=[],subj='',getSig=null,saved={},asg={};
   const getAsg=()=>{const a={};document.querySelectorAll('[data-asg]').forEach(e=>{if(e.value)a[e.dataset.asg]=e.value});return a};
   // 修繕單的身份只能由名單上對應的人簽；黃單暫不限名單
