@@ -301,7 +301,7 @@ function huangPaper({edit=false,bg='',form={},sigs={},hl=''}={}){
     ${L(1060,850,'區　負　責')}${L(1060,940,'財　務　監　督')}${L(1060,1030,'會　計　科　目')}${L(1060,1120,'註　　　記')}
     ${L(180,1210,'1.經手人必須二人以上。',30)}${L(180,1260,'2.結報時4000元以下必須區負責簽證，4000-10000元必須長老/負責弟兄簽證，10000元以上必須由財務監督會簽。',30)}</svg>`;
   return wrap('',svg
-    +inp('no',[1640,190,1800,250])+inp('dy',[1480,255,1565,300])+inp('dm',[1612,255,1700,300])+inp('dd',[1745,255,1825,300])
+    +inp('no',[1640,190,1800,250])
     +inp('dq',[170,265,380,308])+inp('xq',[490,265,700,308])
     +`<input type="text" data-k="purpose" style="${P([517,324,1861,451])};font-size:calc(38*var(--u))" value="${esc(form.purpose)}" ${ro}>`
     +`<textarea data-k="desc" style="${P([517,459,1861,708])};font-size:calc(36*var(--u))" ${ro}>${esc(form.desc)}</textarea>`
@@ -392,8 +392,8 @@ async function create(){
         const form=collect();
         if(F.kind==='huang'){
           if(mode==='fill'){
-            const miss=['no','dy','dm','dd','dq','xq','purpose','desc'].filter(k=>!(form[k]||'').trim());
-            if(miss.length||!DIG.some((_,i)=>(form['a'+i]||'').trim()))throw Error('黃單所有欄位都要填寫（單號、日期、大區、小區、用途、說明、金額）');
+            const miss=['no','dq','xq','purpose','desc'].filter(k=>!(form[k]||'').trim());
+            if(miss.length||!DIG.some((_,i)=>(form['a'+i]||'').trim()))throw Error('黃單所有欄位都要填寫（單號、大區、小區、用途、說明、金額）');
           }else if(!(form.purpose||'').trim())throw Error('請填寫「用途」（做為連結標題）');
           if(!getSig())throw Error('請先在「經手人（一）」簽名');
         }
