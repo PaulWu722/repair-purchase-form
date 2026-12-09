@@ -360,7 +360,7 @@ const adm=async(i,a,u)=>{await rpc('rp_admin_set',{p_token:TOKEN,p_id:i,p_active
 /* ---------- 建立頁 ---------- */
 async function create(){
   if(F.auth&&!await gate(true))return; // 發起人要 LINE 登入，不需邀請碼
-  let mode='fill',bgFile=null,estFiles=[],subj='',getSig=null,saved={};
+  let mode='fill',bgFile=null,estFiles=[],subj='',getSig=null,sig1=null,saved={};
   // 修繕單的身份只能由名單上對應的人簽；黃單暫不限名單
   const redraw=()=>{saved=collect();draw()};
   const draw=()=>{
@@ -372,15 +372,16 @@ async function create(){
         <div class="row">${F.titleLabel}（做為連結標題）：<input type="text" data-k="${F.title}" id="subj" value="${esc(subj)}"></div>`:''}
       ${mode==='fill'||bgFile?'':'<p>請選擇檔案</p>'}</div>
     <div id="pv"></div>
-    ${F.first?`<div class="card"><b>${ROLES[F.first]}簽名</b>（${ME?'發起者：'+esc(ME.name)+'。':''}只能簽這一格，其他欄位由簽名人${F.auth?'用 LINE 登入':''}後簽）<canvas id="pad1" class="pad" width="900" height="300"></canvas>
-      <div class="row"><button class="alt" id="clr1">清除</button></div></div>`:''}
+    ${F.first?`<div class="card"><b>${ROLES[F.first]}簽名</b>（${ME?'發起者：'+esc(ME.name)+'。':''}只能簽這一格，其他欄位由簽名人${F.auth?'用 LINE 登入':''}後簽）<div id="sig1prev"></div>
+      <div class="row"><button id="sig1go">✍️ 點此簽名</button></div></div>`:''}
     <div class="card"><div class="row">${F.est.label}（PDF 或圖片，可多選）：<input type="file" id="est" accept="application/pdf,image/*" multiple></div>
       <div id="el">${estFiles.map(f=>esc(f.name)).join('、')}</div></div>
     <div class="card"><button id="go">建立並產生簽名連結</button> <span class="msg" id="err"></span></div>`;
     $('#m1').onclick=()=>{mode='fill';redraw()};$('#m2').onclick=()=>{mode='upload';redraw()};
     if(mode==='fill'){$('#pv').innerHTML=paper({edit:true,form:saved});if(F.kind==='budget')bindBudget()}
     if(mode==='upload'&&bgFile)$('#pv').innerHTML=paper({edit:true,form:saved,bg:window.URL.createObjectURL(bgFile.prev)});
-    if(F.first)getSig=sigPad($('#pad1'),$('#clr1'));
+    if(F.first){const show=()=>{$('#sig1prev').innerHTML=sig1?`<img src="${sig1}" style="max-width:300px;max-height:100px;border:1px solid #ccc;background:#fff">`:'';$('#sig1go').textContent=sig1?'✍️ 重新簽名':'✍️ 點此簽名'};
+      show();getSig=()=>sig1;$('#sig1go').onclick=()=>signFull({label:ROLES[F.first],done:img=>{sig1=img;show()}})}
     if($('#subj'))$('#subj').oninput=e=>subj=e.target.value;
     if($('#bg'))$('#bg').onchange=async e=>{if(!e.target.files[0])return;$('#err').textContent='處理中…';
       try{const f=await fromHeic(e.target.files[0]);bgFile={src:f,prev:await toImageBlob(f)};$('#err').textContent='';redraw()}catch(x){$('#err').textContent=x.message}};
@@ -466,9 +467,9 @@ function copyAll(b,title){
   b.textContent='已複製 ✔';
 }
 // 全螢幕簽名頁：整個畫面都是簽名板，頁面鎖住不捲動
-function signFull(){
+function signFull(o={}){
   if($('#sf'))return;bearEnd();
-  document.body.insertAdjacentHTML('beforeend',`<div id="sf"><canvas></canvas><div class="sfbar"><span>請在空白處簽名（<b>${ROLES[role]}</b>）</span>
+  document.body.insertAdjacentHTML('beforeend',`<div id="sf"><canvas></canvas><div class="sfbar"><span>請在空白處簽名（<b>${o.label||ROLES[role]}</b>）</span>
     <button class="alt" id="sfx">取消</button><button class="alt" id="clr">清除</button><button id="sub">送出簽名</button></div><div class="msg" id="err"></div></div>`);
   const c=$('#sf canvas'),k=Math.min(2,devicePixelRatio||1),R=document.documentElement,B=document.body.style,y=scrollY;
   c.width=innerWidth*k;c.height=innerHeight*k;R.style.overflow='hidden';R.style.overscrollBehavior='none';
@@ -482,6 +483,7 @@ function signFull(){
   $('#sfx').onclick=close;
   $('#sub').onclick=async()=>{
     const img=get();if(!img){$('#err').textContent='請先簽名';return}
+    if(o.done){o.done(img);close();return}
     $('#sub').disabled=true;$('#err').textContent='送出中…';
     try{await rpc('rp_sign',{p_id:id,p_role:role,p_img:img,p_token:TOKEN||null});if(!F.auth)localStorage.setItem('rp_'+id,role);close();view()}
     catch(e){$('#err').textContent=e.message;$('#sub').disabled=false}
@@ -497,7 +499,7 @@ const TOURS={
     ['#bearFab','之後忘記怎麼用，隨時點右下角的<b>我</b>，我會再講一次喔！']],
   create:[['.tabs','可以<b>線上直接填寫</b>，也可以<b>上傳已經填好的 PDF／照片</b>。'],
     ['#pv','<b>淡黃色</b>的格子就是要填的地方，點進去打字就好。'],
-    ['#pad1','發起者要先在這裡<b>用手指簽名</b>。'],
+    ['#sig1go','發起者要先<b>點這個按鈕</b>，會打開整頁的簽名板。'],
     ['#est','附件（估價單、明細）從這裡上傳，<b>可以一次選很多個</b>。'],
     ['#go','都好了就按這個，會產生<b>一條簽名連結</b>。']],
   owner:[['#lnk','這就是<b>簽名人連結</b>！只要把這一條傳給所有簽名人。'],
