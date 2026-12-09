@@ -416,7 +416,7 @@ async function create(){
 
 /* ---------- 檢視／簽名頁 ---------- */
 async function view(){
-  let d;try{d=await rpc('rp_get',{p_id:id})}catch(e){$('#app').innerHTML='<p class="msg">讀取失敗：連結可能有誤，或網路有問題。</p>';return}
+  let d;try{if(!id)id=await rpc('rp_resolve',{p_short:SID}); d=id&&await rpc('rp_get',{p_id:id}); if(d)SID=d.short}catch(e){$('#app').innerHTML='<p class="msg">讀取失敗：連結可能有誤，或網路有問題。</p>';return}
   if(!d){$('#app').innerHTML='<p class="msg">找不到這份申請單</p>';return}
   setForm(d.form._kind);
   window.SUBJ=(d.form[F.title]||'').trim();
@@ -439,7 +439,7 @@ async function view(){
   let h=`<h1>${F.name}</h1>`;
   if(mine)h+=whoBar()+`<div class="card">您是：${ME?`<b>${esc(ME.name)}</b>（${ROLES[mine]}）`:`<b>${ROLES[mine]}</b>`}　${signed?'<span class="ok">✔ 已簽名</span>':ok?'請先看完下方表單與附件，再點表單上的<b>黃色框</b>簽名。<div class="row"><button id="sfgo" onclick="signFull()">✍️ 開始簽名</button></div>':`<span class="msg">你沒有這個身份的簽名權限，無法簽名。</span>`}</div>`;
   else{
-    const u=`${location.origin}${location.pathname}?id=${id}&s=1`;
+    const u=`${location.origin}${location.pathname}?c=${SID}&s=1`;
     h+=`<div class="card noprint" id="lnk"><b>簽名人連結</b>（只要傳這一條給所有簽名人；${F.auth?'他們用 LINE 登入，只能簽名單上自己有資格的身份':'他們進去後自己選身份'}）
     <div class="row"><input type="text" readonly value="${u}"><button class="alt" onclick="copySign(this)">複製</button></div>
     <div class="row" id="lnkSt">${Object.entries(ROLES).map(([r,n])=>`${n} ${d.sigs[r]?`<span class="ok">✔ ${esc(sg[r]?.name||'已簽')}</span>`:'<span class="wait">尚未簽</span>'}`).join('　')}</div>
@@ -457,11 +457,11 @@ function setRole(r){role=r;view()}
 const printPdf=()=>/\bLine\//i.test(navigator.userAgent)?location.href=location.href+(location.search?'&':'?')+'openExternalBrowser=1':print();
 // 簽名人連結：開頭放「標的＋維修申請」，空一行再放連結
 function copySign(b){
-  navigator.clipboard.writeText(`${SUBJ}${F.suffix}\n\n${location.origin}${location.pathname}?id=${id}&s=1`);
+  navigator.clipboard.writeText(`${SUBJ}${F.suffix}\n\n${location.origin}${location.pathname}?c=${SID}&s=1`);
   b.textContent='已複製';
 }
 function copyAll(b,title){
-  const base=`${location.origin}${location.pathname}?id=${id}`;
+  const base=`${location.origin}${location.pathname}?c=${SID}`;
   navigator.clipboard.writeText(`${title}${F.suffix}\n\n我的連結：\n${base}\n\n簽名人連結${F.auth?'（請用 LINE 登入簽名）':''}：\n${base}&s=1`);
   b.textContent='已複製 ✔';
 }
@@ -539,8 +539,8 @@ function bearPos(){
 function bearEnd(){$('#bearHole')?.remove();$('#bearBox')?.remove();document.body.style.paddingBottom=''}
 addEventListener('scroll',bearPos,{passive:true});addEventListener('resize',bearPos);
 
-let q=new URLSearchParams(location.search),id=q.get('id'),role=q.get('r'),pick=q.get('s');
-if(id)view();else if(q.get('admin'))admin();else if(FORMS[q.get('f')]){setForm(q.get('f'));create()}else menu();
+let q=new URLSearchParams(location.search),id=q.get('id'),role=q.get('r'),pick=q.get('s'),SID=q.get('c');
+if(id||SID)view();else if(q.get('admin'))admin();else if(FORMS[q.get('f')]){setForm(q.get('f'));create()}else menu();
 </script>
 </body>
 </html>
