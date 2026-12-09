@@ -149,9 +149,10 @@ if(/^#st=[0-9a-f-]{36}$/.test(location.hash)){TOKEN=location.hash.slice(4);local
 const login=()=>location.href=FN+'/start?return='+encodeURIComponent(location.origin+location.pathname+location.search);
 const logout=()=>{localStorage.removeItem('rp_st');location.reload()};
 // 回傳登入狀態；未登入／未綁定時把「登入」或「輸入邀請碼」畫面放進 #app 並回傳 false
-async function gate(){
+async function gate(loose){ // loose：只要 LINE 登入，不需綁定（修繕單發起人）
   const w=TOKEN?await rpc('rp_whoami',{p_token:TOKEN}):{state:'none'};
   if(w.state==='ok'){ME=w;return true}
+  if(loose&&w.state==='unbound')return true;
   const home=`<p class="noprint"><a href="./">← 回首頁</a></p>`;
   if(w.state==='unbound'){
     $('#app').innerHTML=home+`<h1>綁定身份</h1><div class="card"><p>已用 LINE 登入（${esc(w.line_name)}）。請輸入管理員給你的<b>邀請碼</b>，把這個 LINE 綁定到你的姓名（只需做一次）。</p>
@@ -358,8 +359,8 @@ async function admin(){
 const adm=async(i,a,u)=>{await rpc('rp_admin_set',{p_token:TOKEN,p_id:i,p_active:a,p_unbind:u});admin()};
 /* ---------- 建立頁 ---------- */
 async function create(){
-  // 發起人不需登入；有登入才載入名單供指定簽名人
-  const members=F.auth&&TOKEN?await rpc('rp_members_list',{p_token:TOKEN}).catch(()=>[]):[];
+  if(F.auth&&!await gate(true))return; // 發起人要 LINE 登入，不需邀請碼
+  const members=F.auth?await rpc('rp_members_list',{p_token:TOKEN}).catch(()=>[]):[];
   let mode='fill',bgFile=null,estFiles=[],subj='',getSig=null,saved={},asg={};
   const getAsg=()=>{const a={};document.querySelectorAll('[data-asg]').forEach(e=>{if(e.value)a[e.dataset.asg]=e.value});return a};
   // 修繕單的身份只能由名單上對應的人簽；黃單暫不限名單
