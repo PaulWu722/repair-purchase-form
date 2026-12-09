@@ -368,13 +368,13 @@ async function create(){
     <div class="card"><div class="tabs">
       <button class="${mode==='fill'?'':'alt'}" id="m1">線上填寫範本</button>
       <button class="${mode==='upload'?'':'alt'}" id="m2">上傳已填寫的表單</button></div>
-      ${mode==='upload'?`<div class="row">表單（PDF 或圖片，第一頁）：<input type="file" id="bg" accept="application/pdf,image/*"></div>
+      ${mode==='upload'?`<div class="row">表單（PDF 或圖片，第一頁）：<label class="btn">📎 選擇檔案<input hidden type="file" id="bg" accept="application/pdf,image/*"></label></div>
         <div class="row">${F.titleLabel}（做為連結標題）：<input type="text" data-k="${F.title}" id="subj" value="${esc(subj)}"></div>`:''}
       ${mode==='fill'||bgFile?'':'<p>請選擇檔案</p>'}</div>
     <div id="pv"></div>
     ${F.first?`<div class="card"><b>${ROLES[F.first]}簽名</b>（${ME?'發起者：'+esc(ME.name)+'。':''}只能簽這一格，其他欄位由簽名人${F.auth?'用 LINE 登入':''}後簽）<div id="sig1prev"></div>
       <div class="row"><button id="sig1go">✍️ 點此簽名</button></div></div>`:''}
-    <div class="card"><div class="row">${F.est.label}（PDF 或圖片，可多選）：<input type="file" id="est" accept="application/pdf,image/*" multiple></div>
+    <div class="card"><div class="row">${F.est.label}（PDF 或圖片，可多選）：<label class="btn">📎 選擇檔案<input hidden type="file" id="est" accept="application/pdf,image/*" multiple></label></div>
       <div id="el">${estFiles.map(f=>esc(f.name)).join('、')}</div></div>
     <div class="card"><button id="go">建立並產生簽名連結</button> <span class="msg" id="err"></span></div>`;
     $('#m1').onclick=()=>{mode='fill';redraw()};$('#m2').onclick=()=>{mode='upload';redraw()};
