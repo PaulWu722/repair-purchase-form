@@ -83,6 +83,7 @@ button,.btn{background:#2a2118;border-radius:6px;color:#fffdf8}button.alt{backgr
 .menu .ic{background:#f1e6d3;border-radius:6px}
 a.menu:hover{box-shadow:none;border-color:#b4492a;transform:none}.menu{font-size:20px;font-weight:600}.menu small{font-family:inherit}.foot{font-family:inherit}
 .menu .thumb{flex:0 0 150px;width:150px;margin-right:18px;pointer-events:none;border:1px solid #e0d6c4;line-height:0}.menu .thumb .paper{box-shadow:none}
+@media print{.huangbg{display:none}}
 @media(max-width:560px){.menu{flex-wrap:wrap}.menu .thumb{flex-basis:100%;width:100%;margin:0 0 12px}}
 .row input[type=text]{border-radius:6px;border-color:#d9cdb8}
 .ok{color:#2f6f4f}.wait{color:#a8681c}
@@ -290,7 +291,7 @@ function huangPaper({edit=false,bg='',form={},sigs={},hl=''}={}){
   const inp=(k,box,css='',n='')=>`<input type="text" class="dt" data-k="${k}" ${n?`maxlength="${n}"`:''} style="${P(box)};font-size:calc(38*var(--u));${css}" value="${esc(form[k])}" ${ro}>`;
   const L=(x,y,t,s=40)=>`<text x="${x}" y="${y}" font-size="${s}">${t}</text>`;
   const digits=DIG.map((u,i)=>inp('a'+i,[690+i*165,732,760+i*165,782],'',1)+'').join('');
-  const svg=`<svg viewBox="0 0 2000 1414" fill="#000">
+  const svg=`<svg viewBox="0 0 2000 1414" fill="#000"><rect class="huangbg" width="2000" height="1414" fill="#fbf1b8"/>
     <text x="1000" y="190" font-size="64" text-anchor="middle" letter-spacing="24">台中市召會支出結報單</text>
     <g stroke="#000" stroke-width="4" fill="none"><path d="M565 210H1455M1285 305H1855M170 310H380M490 310H700"/></g>
     ${L(1500,235,'支字第')}${L(1810,235,'號')}${L(1295,285,'主後20')}${L(1570,285,'年')}${L(1705,285,'月')}${L(1830,285,'日')}
