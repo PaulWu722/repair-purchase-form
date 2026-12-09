@@ -82,6 +82,8 @@ h1,h2,.hero h1,.menu .tx{font-family:"Noto Serif TC","Songti TC",serif;font-weig
 button,.btn{background:#2a2118;border-radius:6px;color:#fffdf8}button.alt{background:#ece3d2;color:#2a2118}
 .menu .ic{background:#f1e6d3;border-radius:6px}
 a.menu:hover{box-shadow:none;border-color:#b4492a;transform:none}.menu{font-size:20px;font-weight:600}.menu small{font-family:inherit}.foot{font-family:inherit}
+.menu .thumb{flex:0 0 150px;width:150px;margin-right:18px;pointer-events:none;border:1px solid #e0d6c4;line-height:0}.menu .thumb .paper{box-shadow:none}
+@media(max-width:560px){.menu{flex-wrap:wrap}.menu .thumb{flex-basis:100%;width:100%;margin:0 0 12px}}
 .row input[type=text]{border-radius:6px;border-color:#d9cdb8}
 .ok{color:#2f6f4f}.wait{color:#a8681c}
 button.card{background:#fffdf8;color:#2a2118;border:1px solid #e0d6c4!important;border-radius:6px;cursor:pointer}button.card:hover{border-color:#b4492a!important}
@@ -327,6 +329,8 @@ function sigPad(c,clr,lw=5){
 }
 
 /* ---------- 選單頁 ---------- */
+// 首頁縮圖：用各表單的空白線上版面縮小顯示
+const thumb=k=>{const o=F.kind;setForm(k);const h=paper();setForm(o);return h};
 function menu(){
   const items=[
     ['🔧','修繕器材採購申請單','弟兄姊妹之家、會所的修繕與器材採購。附廠商估價單，由專項聯絡人、同工、修繕組、財務監督簽名（LINE 登入驗證身份）。','?f=repair'],
@@ -335,7 +339,7 @@ function menu(){
   $('#app').innerHTML=`<div class="hero"><small>財團法人台灣省台中市召會</small><h1>各項簽名單據</h1><p>選擇要產生的表單，建立後只要傳<b>一條連結</b>給簽名人。簽名會自動貼到表單上。修繕單的簽名人要用 <b>LINE</b> 登入確認身份；黃單和預算單不驗證身份，簽名人自己選身份即可。</p></div>
     <div class="steps"><div><b>①</b> 選表單</div><div><b>②</b> 填寫／上傳</div><div><b>③</b> 傳一條連結</div><div><b>④</b> 簽名人簽名</div><div><b>⑤</b> 列印 PDF</div></div>`
     +items.map(([i,n,d,h])=>h
-    ?`<a class="card menu" href="${h}"><span class="ic">${i}</span><span class="tx">${n}<em>${d}</em></span><small>開始 →</small></a>`
+    ?`<a class="card menu" href="${h}"><span class="thumb" inert aria-hidden="true">${thumb(h.slice(3))}</span><span class="tx">${n}<em>${d}</em></span><small>開始 →</small></a>`
     :`<div class="card menu off"><span class="ic">${i}</span><span class="tx">${n}<em>${d}</em></span><small>即將推出</small></div>`).join('')
     +`<p class="foot">簽名送出後不能修改。　<a href="?admin=1">成員管理（修繕單）</a></p>`;
   bear('menu');
